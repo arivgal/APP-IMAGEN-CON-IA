@@ -81,9 +81,10 @@ footer{padding:4px 0 20px;color:var(--muted);font-size:.86rem}
   #brief h2{font-size:.9rem;margin:0 0 4px}
   #brief .checklist{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
   .checklist button{font-size:.67rem;padding:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-  .checklist .value,.checklist .full-name{display:none}
+  .checklist .full-name{display:none}
+  .checklist .value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.64rem}
   .checklist .short-name{display:inline}
-  #step-title{scroll-margin-top:125px}
+  #step-title{scroll-margin-top:160px}
   #brief .actions{margin-top:3px}
   #reset{font-size:.75rem;padding:4px 7px}
   #reference{margin-top:12px}
@@ -1264,10 +1265,21 @@ function clearPreview() {
   if(resetOptions) resetOptions.remove();
 }
 function readReferenceFields(description) {
+  const aliases = {
+    'tipo de pieza':'tipo', 'tipo de imagen':'tipo', 'relacion de aspecto':'formato',
+    'formato y relacion de aspecto':'formato', 'proporcion':'formato', 'estilo visual':'estilo',
+    'composicion visual':'composicion', 'paleta de colores':'paleta'
+  };
   const fields = new Map();
   for(const line of description.split('\n')) {
-    const field = line.match(/^\s*(?:[-•]\s*)?\**([^:=]+?)\**\s*[:=]\**\s*(.+)$/);
-    if(field) fields.set(normalize(field[1]),field[2].trim());
+    const clean = line.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*|__|\x60/g, '');
+    const field = clean.match(/^\|\s*([^|]+)\|\s*([^|]+)\|/) || clean.match(/^([^:=]+?)\s*[:=]\s*(.+)$/);
+    if(!field) continue;
+    const label = normalize(field[1]);
+    const value = field[2].trim();
+    if(value && !/^(?:[-–—]+|no (?:se aprecia|se distingue|aplica|identificable)|desconocid[oa]|por determinar)[.!]?$/i.test(value)) {
+      fields.set(aliases[label] || label,value);
+    }
   }
   return fields;
 }
@@ -1288,8 +1300,15 @@ function applyReference(description = '') {
       const match = Object.keys(catalog).find(key=>normalize(catalog[key][0])===normalize(value));
       if(match) { applyChoice(3,styleOptions().indexOf(match)); continue; }
     }
-    if(!readAnswer(index,value)) {
+    const prefix = {0:'T',1:'F',3:'E'}[index];
+    const code = value.match(new RegExp('^'+prefix+'\\d+\\b','i'))?.[0];
+    const choice = code ? decode(code,index) : null;
+    const customChoice = {0:7,1:5,3:3}[index];
+    if(choice && choice[1]!==customChoice) {
+      applyChoice(...choice);
+    } else if(choice || !readAnswer(index,value)) {
       if(index===0) setValue(0,value,'T8','T8');
+      if(index===1 && !state.referenceFormat) setValue(1,value,'F6','F6');
       if(index===3) setValue(3,value,'','E4');
     }
   }

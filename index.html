@@ -135,11 +135,11 @@ footer{padding:4px 0 20px;color:var(--muted);font-size:.86rem}
       <input type="file" id="reference-file" accept="image/*">
       <img id="reference-preview" alt="Vista previa de la imagen de referencia" hidden>
       <p class="muted" id="reference-size"></p>
-      <p class="muted">La app detecta la proporción. Puedes describir el modelo o copiar la instrucción de análisis y usarla junto con la imagen en tu generador habitual.</p>
+      <p class="muted">Al elegir la imagen, se marca su proporción y se toma como modelo visual. Después escribe el tema, el título y los elementos nuevos. Adjunta también la imagen en el generador cuando pegues el prompt.</p>
       <div class="actions"><button type="button" id="copy-reference">Copiar instrucción de análisis</button></div>
       <p class="status" id="reference-status" role="status"></p>
       <form id="reference-form">
-        <label for="reference-description">Descripción del modelo</label>
+        <label for="reference-description">Descripción del modelo (opcional)</label>
         <textarea id="reference-description" placeholder="Tipo: T2&#10;Formato: F1&#10;Estilo: cómic escolar con trazos gruesos&#10;Composición: tres columnas con títulos, iconos y texto"></textarea>
         <div class="actions">
           <button class="primary" type="submit">Aplicar modelo</button>
@@ -498,7 +498,7 @@ function drawHero() {
   artCircle(ctx,92,20,3,pink,ink);
 }
 const names = ['Tipo de pieza','Formato y relación de aspecto','Tema y contenido textual','Estilo visual'];
-const blank = () => ({values:['','','',''], keys:['','','',''], codes:['','','',''], exact:'', reduction:'', reduced:'', reference:'', referenceFormat:'', series:false, final:false, notes:'', custom:-1, visual:{}});
+const blank = () => ({values:['','','',''], keys:['','','',''], codes:['','','',''], exact:'', reduction:'', reduced:'', reference:'', referenceFormat:'', referenceImage:false, series:false, final:false, notes:'', custom:-1, visual:{}});
 const storageKeys = ['laboratorio-imagen-borrador-v1','laboratorio-imagen-historial-v1'];
 function readStorage(key,fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -516,6 +516,7 @@ if(state.final) {
 }
 let records = readStorage(storageKeys[1],[]);
 let previewUrl = '';
+const followReference = 'Según la imagen de referencia';
 
 function el(tag, text='', className='') {
   const node = document.createElement(tag);
@@ -706,9 +707,12 @@ function resetFrom(mode) {
       state.codes[index] = prior.codes[index];
     }
     state.visual={...prior.visual};
+    state.reference=prior.reference;
+    state.referenceFormat=prior.referenceFormat;
+    state.referenceImage=prior.referenceImage;
     state.series = true;
   }
-  $('reference-description').value = '';
+  $('reference-description').value = state.reference;
   $('reference-file').value = '';
   clearPreview();
   renderAndFocus();
@@ -846,7 +850,7 @@ function question(parent,index) {
   const input = el('textarea');
   input.id = 'answer-text';
   input.required = true;
-  input.placeholder = index === 2 ? 'Idea, apuntes o textos exactos' : 'Código, descripción o varios apartados con su nombre';
+  input.placeholder = index === 2 ? 'Tema: …\nTítulo exacto: «…»\nElementos e información que deben aparecer: …' : 'Código, descripción o varios apartados con su nombre';
   const status = el('p','','status');
   status.setAttribute('role','status');
   form.append(title,input);
@@ -928,16 +932,18 @@ function visualValue(name,fallback) {
 }
 function makeDesign() {
   const style = catalog[state.keys[3]];
+  const fromImage = state.values[3] === followReference;
+  const referenceFields = readReferenceFields(state.reference);
   return [
     ['Tipo de pieza',state.values[0]],
     ['Estilo',state.values[3]],
-    ['Técnica',style?.[1] ?? 'Acabado y materiales acordes al estilo descrito'],
+    ['Técnica',referenceFields.get(normalize('Técnica')) || (fromImage ? followReference : (style?.[1] ?? 'Acabado y materiales acordes al estilo descrito'))],
     ['Composición',visualValue('Composición',layouts[Number(state.keys[0].slice(1))-1] ?? layouts[7])],
     ['Paleta',visualValue('Paleta',style?.[2] ?? 'Adaptada al estilo, con contraste entre fondo y texto')],
     ['Iluminación',visualValue('Iluminación',style?.[3] ?? 'Coherente con la escena y el estilo')],
-    ['Ambiente',style?.[4] ?? 'Acorde con el tema y el público indicados'],
+    ['Ambiente',referenceFields.get(normalize('Ambiente')) || (fromImage ? followReference : (style?.[4] ?? 'Acorde con el tema y el público indicados'))],
     ['Formato',state.values[1]],
-    ['Tipografía',style?.[5] ?? 'Legible, coherente con el estilo y de alto contraste cuando haya texto']
+    ['Tipografía',referenceFields.get(normalize('Tipografía')) || (fromImage ? followReference : (style?.[5] ?? 'Legible, coherente con el estilo y de alto contraste cuando haya texto'))]
   ];
 }
 function exactCopy() {
@@ -957,7 +963,8 @@ function getPrompt() {
     noText ? 'Crea la imagen sin texto ni letras.' : copy
       ? 'Textos que debes reproducir literalmente, con su ortografía y acentuación:\n'+copy
       : 'Incorpora texto únicamente cuando se haya solicitado en el encargo. Mantén la ortografía en español cuando corresponda.',
-    state.reference ? 'Referencia visual que debes adaptar al nuevo contenido:\n'+state.reference : '',
+    state.referenceImage ? 'Usa la imagen de referencia adjunta como modelo visual en los apartados indicados. Aplica el tema, los títulos y los elementos del nuevo encargo. Cualquier ajuste explícito del encargo tiene prioridad sobre la imagen.' : '',
+    state.reference ? 'Descripción visual de referencia que debes adaptar al nuevo contenido:\n'+state.reference : '',
     state.notes ? 'Ajustes específicos, con prioridad sobre las indicaciones visuales anteriores:\n'+state.notes : '',
     'Respeta la proporción indicada, deja márgenes de seguridad y evita recortar elementos relevantes. Usa un recorrido visual claro. No inventes datos, cifras, fechas, fuentes, firmas ni logotipos.'
   ].filter(Boolean).join('\n\n');
@@ -1061,7 +1068,7 @@ function proposal(parent) {
   stepTitle(parent,'Propuesta de contenido y diseño');
   const concept = blockTitle(parent,'Concepto visual');
   concept.append(el('p',state.values[0]+' sobre '+concise(state.values[2])+
-    (state.reference ? ' · Adaptación de la imagen de referencia' : state.series ? ' · Continuación de una serie' : '')));
+    ((state.reference || state.referenceImage) ? ' · Adaptación de la imagen de referencia' : state.series ? ' · Continuación de una serie' : '')));
   table(blockTitle(parent,'Ficha de diseño'),makeDesign());
   blockTitle(parent,'Estructura y recorrido visual').append(el('p',makeDesign()[3][1]));
   blockTitle(parent,'Textos exactos incluidos').append(el('p',exactCopy() || 'El encargo puede incluir contenido de apoyo según los apuntes facilitados.'));
@@ -1174,6 +1181,7 @@ function restoreProject(project) {
       empty.visual[step.name]={name:value.name,detail:value.detail};
     }
   }
+  empty.referenceImage=project.referenceImage===true;
   empty.series=project.series===true;
   empty.final=project.final===true && empty.values.every(Boolean) &&
     extraSteps.every(step=>Boolean(empty.visual[step.name]));
@@ -1255,63 +1263,98 @@ function clearPreview() {
   const resetOptions = document.querySelector('.restart-options');
   if(resetOptions) resetOptions.remove();
 }
+function readReferenceFields(description) {
+  const fields = new Map();
+  for(const line of description.split('\n')) {
+    const field = line.match(/^\s*(?:[-•]\s*)?\**([^:=]+?)\**\s*[:=]\**\s*(.+)$/);
+    if(field) fields.set(normalize(field[1]),field[2].trim());
+  }
+  return fields;
+}
+function applyReference(description = '') {
+  state.final = false;
+  designClosed = false;
+  editing = false;
+  state.custom = -1;
+  state.reference = description;
+  const fields = readReferenceFields(description);
+  for(const [index,value] of [
+    [0,fields.get('tipo') || fields.get('tipo de pieza')],
+    [1,fields.get('formato') || fields.get('formato y relacion de aspecto')],
+    [3,fields.get('estilo') || fields.get('estilo visual')]
+  ]) {
+    if(!value) continue;
+    if(index === 3) {
+      const match = Object.keys(catalog).find(key=>normalize(catalog[key][0])===normalize(value));
+      if(match) { applyChoice(3,styleOptions().indexOf(match)); continue; }
+    }
+    if(!readAnswer(index,value)) {
+      if(index===0) setValue(0,value,'T8','T8');
+      if(index===3) setValue(3,value,'','E4');
+    }
+  }
+  if(!stepReady(1) && state.referenceFormat) readAnswer(1,state.referenceFormat);
+  if(state.referenceImage) {
+    if(!stepReady(0)) setValue(0,followReference,'T8','T8');
+    if(!stepReady(3)) setValue(3,followReference,'','E4');
+  }
+  for(const step of extraSteps) {
+    const value = fields.get(normalize(step.name));
+    if(value || (state.referenceImage && !state.visual[step.name])) {
+      state.visual[step.name]={name:value || followReference,detail:''};
+    }
+  }
+  $('reference-status').textContent = pending() === 2
+    ? 'Modelo aplicado. Añade el tema, los títulos y los elementos nuevos. Puedes editar los ajustes en la lista de cotejo.'
+    : 'Modelo aplicado. Puedes revisar los ajustes en la lista de cotejo.';
+  renderAndFocus();
+}
 $('reference-file').addEventListener('change',event => {
-  clearPreview();
-  state.referenceFormat = '';
   const file = event.target.files[0];
   if(!file) return;
+  clearPreview();
   const preview = $('reference-preview');
   previewUrl = URL.createObjectURL(file);
+  const currentUrl = previewUrl;
   preview.onload = () => {
+    if(previewUrl!==currentUrl) return;
     const width = preview.naturalWidth;
     const height = preview.naturalHeight;
     preview.hidden = false;
     const ratio = width/height;
     const common = [[1/Math.sqrt(2),0],[Math.sqrt(2),1],[9/16,2],[16/9,3],[1,4]];
     const match = common.find(([aspect]) => Math.abs(ratio/aspect-1)<.035);
-    state.referenceFormat = match ? 'F'+(match[1]+1) : width+' × '+height+' px; proporción aproximada '+ratio.toFixed(2)+':1';
+    state.referenceImage = true;
+    state.referenceFormat = match ? 'F'+(match[1]+1) : width+' × '+height+' px; proporción '+ratio.toFixed(2)+':1';
     $('reference-size').textContent = 'Imagen: '+width+' × '+height+' px · '+(match ? formats[match[1]][0] : ratio.toFixed(2)+':1');
+    readAnswer(1,state.referenceFormat);
+    applyReference($('reference-description').value.trim());
   };
   preview.onerror = () => {
+    if(previewUrl!==currentUrl) return;
     $('reference-size').textContent = 'El navegador no pudo abrir esta imagen. Prueba con una JPG o PNG.';
   };
-  preview.src = previewUrl;
+  preview.src = currentUrl;
 });
 $('reference-form').addEventListener('submit',event => {
   event.preventDefault();
   const description = $('reference-description').value.trim();
-  if(!description) {
-    $('reference-status').textContent = 'Escribe o pega la descripción del modelo.';
+  if(!description && !state.referenceImage) {
+    $('reference-status').textContent = 'Elige una imagen o escribe una descripción del modelo.';
     return;
   }
-  if(state.final) {
-    const detected=state.referenceFormat;
-    resetFrom('');
-    state.referenceFormat=detected;
-    $('reference-description').value = description;
-  }
-  state.reference = description;
-  const lines = description.split('\n');
-  const sourceFormat = lines.find(line => /^formato\s*:/i.test(line));
-  const sourceType = lines.find(line => /^tipo(?: de pieza)?\s*:/i.test(line));
-  const sourceStyle = lines.find(line => /^estilo(?: visual)?\s*:/i.test(line));
-  for(const step of extraSteps) {
-    const source=lines.find(line=>normalize(line).startsWith(normalize(step.name)+':'));
-    const value=source?.slice(source.indexOf(':')+1).trim();
-    if(value && !state.visual[step.name]) state.visual[step.name]={name:value,detail:''};
-  }
-  for(const [step,line] of [[0,sourceType],[1,sourceFormat],[3,sourceStyle]]) {
-    if(line && !state.values[step]) readAnswer(step,line.slice(line.indexOf(':')+1));
-  }
-  if(!state.values[0]) readAnswer(0,description);
-  if(!state.values[1]) readAnswer(1,state.referenceFormat || description);
-  if(!state.values[3] && !sourceStyle && styleIsSpecific(description)) setValue(3,concise(description),'','E4');
-  $('reference-status').textContent = 'Modelo aplicado. El asistente pedirá los apartados pendientes.';
-  renderAndFocus();
+  applyReference(description);
 });
 $('remove-reference').addEventListener('click',() => {
   state.reference = '';
   state.referenceFormat = '';
+  state.referenceImage = false;
+  for(const index of [0,3]) {
+    if(state.values[index]===followReference) setValue(index,'');
+  }
+  for(const step of extraSteps) {
+    if(state.visual[step.name]?.name===followReference) delete state.visual[step.name];
+  }
   $('reference-file').value = '';
   $('reference-description').value = '';
   $('reference-status').textContent = 'Modelo retirado del encargo.';

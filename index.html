@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff3cc">
+<title>Laboratorio de imágenes con IA</title>
+<style>
+:root{color-scheme:light;--paper:#fffbeb;--white:#fffdf7;--ink:#26213b;--muted:#5d516d;--line:#e3d7df;--purple:#662eaa;--lavender:#eee0ff;--yellow:#ffd04e;--pink:#ff87b0;--teal:#90ead3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(#d7c8dc 1px,transparent 1px) 0 0/18px 18px,var(--paper);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{width:min(1150px,calc(100% - 32px));margin-inline:auto}
+header{margin-top:15px;padding:10px 14px;border:2px solid var(--ink);border-radius:17px;background:var(--white);display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.header-actions,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;line-height:1.15}
+.mark{background:var(--yellow);border:2px solid var(--ink);border-radius:8px;box-shadow:2px 2px 0 var(--ink);padding:4px 8px;font-size:19px}
+main{display:grid;grid-template-columns:244px minmax(0,1fr);grid-template-areas:"hero hero" "brief work";grid-template-rows:auto 1fr;gap:16px 22px;padding:20px 0;align-items:start}
+.hero{grid-area:hero;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,45%);align-items:center;gap:10px;background:var(--lavender)!important;min-height:235px}
+.hero h1{font-size:clamp(2.25rem,5.2vw,4.15rem);line-height:.94;letter-spacing:-.078em;max-width:15ch;margin:0 0 16px}
+.hero p{max-width:40ch;margin:0}
+.hero-art{width:100%;height:auto;display:block}
+#work{grid-area:work;min-width:0}
+#brief{grid-area:brief;align-self:start;position:sticky;top:12px;z-index:3;background:#fff7d9}
+#reference{min-width:0;margin-top:16px}
+h1,h2,h3,p{margin:0 0 12px}
+h2{font-size:clamp(1.25rem,3.1vw,1.65rem);line-height:1.19;letter-spacing:-.035em}
+h3{font-size:1.05rem}
+small,.muted{color:var(--muted)}
+.panel{background:var(--white);border:2px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:clamp(12px,2.4vw,24px);min-width:0}
+#work>.panel+.panel{margin-top:16px}
+button{font:inherit;cursor:pointer;border:1px solid var(--ink);border-radius:9px;background:var(--white);color:var(--ink);padding:7px 11px;line-height:1.3}
+button:hover{background:var(--lavender)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #8330df;outline-offset:2px}
+button.primary{font-weight:750;background:var(--yellow);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+button.primary:hover{background:#ffe798}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:11px;margin:14px 0 18px}
+.choice{text-align:left;display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:7px;overflow:hidden}
+.choice strong,.choice small{display:block;overflow-wrap:anywhere}
+.choice strong{font-size:.9rem}
+.choice small{font-size:.76rem;line-height:1.32}
+.choice .thumb{width:100%;aspect-ratio:1;display:block;border:1px solid var(--ink);border-radius:6px;margin-bottom:4px}
+.recommended{color:#532286;font-weight:750}
+.actions{margin-top:10px}
+textarea,input[type=search]{width:100%;padding:8px;border:1px solid #756588;border-radius:8px;background:white;color:var(--ink);font:inherit}
+input[type=file]{max-width:100%;font:inherit;font-size:.86rem}
+textarea{resize:vertical;min-height:82px}
+label{display:block;font-weight:700;margin-bottom:5px}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.checklist button{display:block;width:100%;text-align:left;font-size:.8rem;padding:5px 6px;border-color:transparent}
+.checklist button:disabled{color:#4d425a;cursor:default;background:#f4eaf2}
+.checklist .done{background:#d8f8e8}
+.checklist .current{background:var(--lavender);border-color:var(--purple);font-weight:700}
+.checklist .value{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;color:var(--muted)}
+.checklist .check-number{font-weight:800}
+.checklist .short-name{display:none}
+#step-title{scroll-margin-top:22px}
+#brief h2{margin-bottom:9px}
+#brief .actions{margin-top:8px}
+#reference[open] summary{margin-bottom:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1e8ff;padding:12px;border-radius:9px;font:14px/1.5 ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0 14px}
+td,th{text-align:left;vertical-align:top;padding:7px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{width:31%}
+section+section{margin-top:16px}
+summary{cursor:pointer;font-weight:750}
+details[open] summary{margin-bottom:8px}
+img{display:block;max-width:100%;max-height:210px;border-radius:8px;object-fit:contain;margin:8px 0}
+.status{color:#4c227f;font-weight:700;margin-top:8px}
+.status:empty{display:none}
+footer{padding:4px 0 20px;color:var(--muted);font-size:.86rem}
+[hidden]{display:none!important}
+@media(max-width:730px){
+  header,main,footer{width:calc(100% - 20px)}
+  header{padding:8px}
+  main{display:block;padding-top:12px}
+  .hero{margin-bottom:10px;min-height:0;grid-template-columns:minmax(0,1fr) minmax(95px,36%)}
+  .hero h1{font-size:clamp(1.75rem,7vw,3rem);margin-bottom:8px}
+  .hero p{font-size:.86rem}
+  #brief{top:0;margin:0 0 12px;padding:7px 8px;box-shadow:0 3px 0 var(--ink)}
+  #brief h2{font-size:.9rem;margin:0 0 4px}
+  #brief .checklist{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .checklist button{font-size:.67rem;padding:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  .checklist .value,.checklist .full-name{display:none}
+  .checklist .short-name{display:inline}
+  #step-title{scroll-margin-top:125px}
+  #brief .actions{margin-top:3px}
+  #reset{font-size:.75rem;padding:4px 7px}
+  #reference{margin-top:12px}
+  section+section{margin-top:10px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">✦</span> Laboratorio de imágenes con IA</div>
+  <div class="header-actions">
+    <button type="button" id="restore">Importar JSON</button>
+    <input type="file" accept=".json,application/json" id="restore-file" hidden>
+    <button type="button" id="open-history">Historial <span id="history-count"></span></button>
+  </div>
+  <p class="status" id="import-status" role="status"></p>
+</header>
+<main>
+  <section class="panel hero">
+    <div>
+      <h1>De la idea al prompt</h1>
+      <p>Elige la pieza, prueba una estética y prepara la descripción de tu próxima imagen.</p>
+    </div>
+    <canvas class="hero-art" id="hero-art" width="600" height="320" aria-hidden="true"></canvas>
+  </section>
+  <aside class="panel" id="brief" aria-label="Lista de cotejo">
+    <h2>Lista de cotejo</h2>
+    <ol class="checklist" id="checklist"></ol>
+    <div class="actions" id="reset-actions" hidden><button type="button" id="reset">Nuevo encargo</button></div>
+  </aside>
+  <div id="work">
+    <section class="panel" id="wizard" aria-label="Asistente"></section>
+    <section class="panel" id="history" hidden aria-labelledby="history-title">
+      <h2 id="history-title" tabindex="-1">Historial de prompts</h2>
+      <label for="search-history">Buscar por tema o contenido</label>
+      <input type="search" id="search-history">
+      <div id="history-list"></div>
+    </section>
+    <details class="panel" id="reference">
+      <summary>Usar una imagen de referencia</summary>
+      <label for="reference-file">Elige una imagen del dispositivo</label>
+      <input type="file" id="reference-file" accept="image/*">
+      <img id="reference-preview" alt="Vista previa de la imagen de referencia" hidden>
+      <p class="muted" id="reference-size"></p>
+      <p class="muted">La app detecta la proporción. Puedes describir el modelo o copiar la instrucción de análisis y usarla junto con la imagen en tu generador habitual.</p>
+      <div class="actions"><button type="button" id="copy-reference">Copiar instrucción de análisis</button></div>
+      <p class="status" id="reference-status" role="status"></p>
+      <form id="reference-form">
+        <label for="reference-description">Descripción del modelo</label>
+        <textarea id="reference-description" placeholder="Tipo: T2&#10;Formato: F1&#10;Estilo: cómic escolar con trazos gruesos&#10;Composición: tres columnas con títulos, iconos y texto"></textarea>
+        <div class="actions">
+          <button class="primary" type="submit">Aplicar modelo</button>
+          <button type="button" id="remove-reference">Quitar modelo</button>
+        </div>
+      </form>
+    </details>
+  </div>
+</main>
+<footer>El historial y el borrador se guardan en este navegador cuando permite almacenamiento local.</footer>
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const types = [
+  ['Ilustración / Imagen creativa','Escenas, personajes o arte con poco texto.','Una niña explora un bosque antiguo y descubre un libro luminoso. Sin texto.'],
+  ['Infografía','Pasos, datos, comparaciones y explicaciones visuales.','Las 3 R para 5.º de Primaria. Título: «Las 3 R». Reducir: evita envases de usar y tirar. Reutilizar: vuelve a usar objetos. Reciclar: separa los residuos.'],
+  ['Gráfico o diagrama','Ciclos, líneas temporales, relaciones o datos.','El ciclo del agua. Etiquetas: «Evaporación», «Condensación», «Precipitación» y «Acumulación».'],
+  ['Cartel / Póster','Eventos, campañas y mensajes de alto impacto.','Taller de IA para docentes. Título: «IA creativa en el aula». Texto: «Aula A21 · 16:00».'],
+  ['Ficha visual / Tarjeta educativa','Vocabulario, reglas, ejercicios y resúmenes.','Sílaba tónica para 5.º. Título: «Detectives de la sílaba tónica». Incluye tres ejemplos: brújula, papel y árbol.'],
+  ['Render / Escena 3D','Maquetas, objetos con volumen y dioramas.','Maqueta 3D de un refugio lunar con cúpula, paneles solares y dos astronautas en el exterior.'],
+  ['Portada / Cabecera','Documentos, vídeos, presentaciones y blogs.','Cabecera de SpaceWalkers. Título exacto: «SPACEWALKERS». Muestra exploradores frente a una base lunar.'],
+  ['Opción personalizada','Ejemplo: «Un cómic de 4 viñetas» o «Un logotipo minimalista».','Cómic de cuatro viñetas. Un grupo de escolares descubre un refugio. Sin texto.']
+];
+const formats = [
+  ['A4 vertical (aprox. 1:1.41)','Folios, fichas, carteles y PDF.'],
+  ['A4 horizontal (aprox. 1.41:1)','Láminas apaisadas y esquemas anchos.'],
+  ['Pantalla de móvil (9:16)','Stories, Reels y pantalla completa de móvil.'],
+  ['Pantalla panorámica (16:9)','Presentaciones, proyectores y pantallas.'],
+  ['Cuadrada (1:1)','Tarjetas y publicaciones cuadradas.'],
+  ['Opción personalizada','Ejemplo: «4:5 para Instagram» o «21:9 para una cabecera web».']
+];
+const catalog = {
+  comic:['Cómic ilustrado','Ilustración digital con contornos marcados y expresión clara','Colores vivos con contraste','Luz uniforme','Dinámico','Sans serif expresiva'],
+  photo:['Fotográfico cinematográfico','Fotografía realista con profundidad de campo','Azules y dorados moderados','Luz lateral suave','Inmersivo','Sans serif discreta'],
+  vector:['Vectorial didáctico','Iconos de trazo uniforme y fondos planos','Verde, azul y crema','Luz uniforme simulada','Claro y didáctico','Sans serif abierta de alta legibilidad'],
+  editorial:['Editorial sobrio','Diseño tipográfico, líneas finas y espacio en blanco','Marfil, carbón y un color de acento','Iluminación neutra si procede','Sobrio','Sans serif de alta legibilidad'],
+  watercolor:['Acuarela narrativa','Acuarela con textura ligera de papel','Tonos pastel y tierras suaves','Luz natural difusa','Sereno','Serif suave o lettering legible'],
+  three:['Render 3D cinematográfico','Modelado tridimensional con materiales mate','Azul profundo, gris y ámbar','Luz de estudio con contraluz suave','Envolvente','Sans serif geométrica'],
+  technical:['Ilustración técnica','Dibujo limpio con líneas de relación y símbolos consistentes','Fondo claro, gris y azul','Luz uniforme','Preciso','Sans serif neutra'],
+  retro:['Cartel retro','Ilustración gráfica y textura de impresión sutil','Crema, terracota y petróleo','Contraste tonal definido','Enérgico','Rotulación gruesa con texto auxiliar legible']
+};
+const moreStyles = {
+  documentary:['Fotografía documental','Escena naturalista, gesto espontáneo y textura real'],
+  macro:['Fotografía macro','Detalle ampliado y fondo desenfocado'],
+  oil:['Óleo clásico','Pinceladas visibles, capas de óleo y textura de lienzo'],
+  gouache:['Gouache','Pintura opaca con formas recortadas y textura mate'],
+  pencil:['Lápiz y grafito','Trazos suaves, claroscuro y papel visible'],
+  ink:['Tinta y plumilla','Líneas contrastadas y sombreado por tramado'],
+  story:['Ilustración de cuento','Personajes expresivos, luz suave y fondos narrativos'],
+  scientific:['Ilustración científica o botánica','Detalle naturalista y anotaciones legibles'],
+  fantasy:['Fantasía y arte conceptual','Escenario imaginativo con siluetas claras y profundidad'],
+  manga:['Manga / anime','Línea definida, expresión y sombras en planos'],
+  cartoon:['Cartoon / caricatura','Formas redondeadas, expresividad y contornos firmes'],
+  clay:['Plastilina y arcilla','Volúmenes suaves, huellas y textura mate'],
+  paper:['Papel recortado / diorama','Capas de papel y sombras entre planos'],
+  lowpoly:['Low poly','Volúmenes formados por caras poligonales'],
+  pixel:['Pixel art','Cuadrícula visible, bordes escalonados y paleta limitada'],
+  collage:['Collage y risografía','Recortes, superposición y grano de impresión'],
+  deco:['Art déco / art nouveau','Ornamento geométrico o líneas curvas enmarcando el motivo'],
+  pop:['Arte pop','Alto contraste, colores planos y puntos de semitono'],
+  futuristic:['Futurista / ciberpunk','Materiales tecnológicos, reflejos y luces de neón'],
+  surreal:['Surrealismo / onírico','Composición inesperada y ambiente de sueño']
+};
+Object.assign(catalog,moreStyles);
+const extraSteps = [
+  {
+    name:'Composición', instruction:'¿Cómo quieres organizar los elementos?',
+    example:'Divide la pieza en tres columnas de igual ancho, con un título centrado.',
+    options:[
+      ['Foco central','Sujeto o mensaje principal centrado, con espacio alrededor.'],
+      ['Regla de tercios','Sitúa el foco en una intersección de tercios y equilibra el resto con espacio negativo.'],
+      ['Tarjetas o cuadrícula','Organiza el contenido en módulos regulares y márgenes consistentes.'],
+      ['Columnas','Agrupa elementos relacionados en columnas con un recorrido claro.'],
+      ['Pasos y línea temporal','Dispón los pasos en secuencia y conéctalos visualmente.'],
+      ['Radial o ciclo','Distribuye los elementos en torno al centro o sobre una trayectoria circular.'],
+      ['Comparación','Coloca los elementos lado a lado con la misma jerarquía visual.']
+    ]
+  },
+  {
+    name:'Paleta', instruction:'¿Qué combinación de colores quieres?',
+    example:'Azul petróleo, coral y fondo crema. Usa el coral solo como acento.',
+    options:[
+      ['Viva y saturada','Colores vivos con alto contraste', ['#6246e7','#ff548a','#ffc540','#04c9ab']],
+      ['Pastel','Colores pastel suaves, con texto oscuro', ['#f5b9d5','#b8ddf4','#dfcffa','#fff0ad']],
+      ['Cálida y tierra','Terracota, ocre, crema y marrón', ['#c75137','#f0a341','#ffe4a3','#61372d']],
+      ['Fría','Azules, verdes fríos e índigo', ['#1677b6','#18335c','#36b5b1','#d0f0ed']],
+      ['Neutra','Marfil, gris cálido, pizarra y carbón', ['#fff4df','#cabdb7','#77707a','#272332']],
+      ['Azul y dorado','Azul profundo y dorado cálido', ['#132d63','#285bb0','#e9ac36','#ffe7a1']],
+      ['Monocromática','Tonos de una misma familia con contraste tonal', ['#361d65','#6232a4','#a688d7','#edddfa']],
+      ['Neón oscuro','Fondo oscuro con acentos de neón', ['#1b1731','#f63ba7','#6f62ff','#40f5d6']]
+    ]
+  },
+  {
+    name:'Iluminación', instruction:'¿Qué luz quieres para la escena?',
+    example:'Luz suave de una ventana a la izquierda y sombra difusa.',
+    options:[
+      ['Natural suave','Luz difusa y sombras ligeras.'],
+      ['Hora dorada','Luz cálida y baja, con sombras largas.'],
+      ['Estudio uniforme','Iluminación equilibrada, sin sombras duras.'],
+      ['Claroscuro','Luz direccional con contraste marcado entre luz y sombra.'],
+      ['Contraluz','Luz detrás del sujeto con un contorno luminoso.'],
+      ['Volumétrica','Haces de luz visibles en el ambiente.']
+    ]
+  }
+];
+const layouts = [
+  'Sujeto principal con un foco claro, plano medio o general según la escena y profundidad en el fondo.',
+  'Título arriba, bloques en orden de lectura y un icono por bloque cuando ayude a entenderlo.',
+  'Jerarquía visual clara, conectores visibles y etiquetas junto a sus elementos.',
+  'Título dominante, imagen central y datos prácticos abajo si se han facilitado.',
+  'Cabecera breve, información en bloques y espacio para responder si se solicita.',
+  'Vista de tres cuartos con un punto focal claro y escala visual coherente.',
+  'Título integrado en una zona despejada y motivo principal con margen para recortes.',
+  'Composición adaptada a la pieza, con un foco principal y márgenes suficientes.'
+];
+const artColors = {ink:'#26213b',paper:'#fff9e7',lavender:'#cab0fa',purple:'#7049b9',teal:'#54d7b6',yellow:'#ffc94d',pink:'#fa84b2',blue:'#55a8f1'};
+function inkShape(ctx,points,fill,stroke=artColors.ink,width=1.8) {
+  ctx.beginPath();
+  points.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  if(fill) {ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+  if(stroke) {ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+}
+function artRect(ctx,x,y,w,h,fill,stroke=null) {
+  ctx.fillStyle=fill;
+  ctx.fillRect(x,y,w,h);
+  if(stroke) {ctx.lineWidth=1.8;ctx.strokeStyle=stroke;ctx.strokeRect(x,y,w,h);}
+}
+function artCircle(ctx,x,y,r,fill,stroke=null) {
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,2*Math.PI);
+  ctx.fillStyle=fill;
+  ctx.fill();
+  if(stroke) {ctx.lineWidth=1.7;ctx.strokeStyle=stroke;ctx.stroke();}
+}
+function sparkle(ctx,x,y,size,fill) {
+  inkShape(ctx,[[x-size,y],[x-2,y-2],[x,y-size],[x+2,y-2],[x+size,y],[x+2,y+2],[x,y+size],[x-2,y+2]],fill);
+}
+function drawScene(ctx,style='comic') {
+  const {ink,paper,lavender,purple,teal,yellow,pink,blue} = artColors;
+  const schemes = {
+    comic:[yellow,pink,teal,purple], photo:['#fbad67','#ffe8ad','#626587','#293956'],
+    vector:['#d5f7e1','#ffac44','#31bc9e','#5264be'], editorial:[paper,'#db7d50','#dac8aa','#565063'],
+    watercolor:['#ffeddd','#f19f9b','#91bba9','#a5a1c8'], three:['#aaa7ec','#ffc37c','#56558f','#253250'],
+    technical:['#eaf6ff','#ffd354','#aacbde','#5d7ca0'], retro:['#fee0a1','#ee7256','#37a999','#36577d'],
+    pencil:['#faf3e6','#ded2bd','#bbb1a8','#776e69'], ink:[paper,'#ded9cf','#afadae','#403847'],
+    manga:['#fff6fa','#ff868a','#d6a9e6','#4e447c'], fantasy:['#291d54','#fff0a2','#8f62d5','#5274ab'],
+    futuristic:['#1b133e','#fa65dd','#584be2','#10a5c6'], pop:[pink,yellow,blue,teal], oil:['#ebd3a1','#ead078','#a78359','#5e7261'],
+    macro:['#22395c','#f6a477','#83c6a4','#2a6877'], pixel:['#a4dafa',yellow,'#59c17e','#526ab7']
+  };
+  const variants = {documentary:'photo',gouache:'vector',story:'watercolor',scientific:'technical',cartoon:'comic',clay:'three',paper:'retro',lowpoly:'three',collage:'pop',deco:'editorial',surreal:'fantasy'};
+  const [sky,sun,hill,front] = schemes[style] || schemes[variants[style]] || schemes.comic;
+  artRect(ctx,0,0,120,120,sky);
+  const soft = ['photo','watercolor','oil','macro','documentary','clay','three'].includes(style);
+  const stroke = soft ? null : ink;
+  if(soft) {
+    const halo=ctx.createRadialGradient(76,41,4,76,41,74);
+    halo.addColorStop(0,sun);
+    halo.addColorStop(1,sky);
+    artRect(ctx,0,0,120,120,halo);
+  }
+  if(style === 'technical' || style === 'scientific' || style === 'pencil' || style === 'ink' || style === 'pop') {
+    for(let x=4;x<120;x+=8) for(let y=4;y<120;y+=8) artCircle(ctx,x,y,.75,front);
+  }
+  if(style === 'pixel') {
+    artRect(ctx,66,15,30,30,sun);
+    artRect(ctx,0,74,120,46,hill);
+    [[12,56],[25,46],[44,56],[60,63],[80,58],[103,69]].forEach(([x,y]) => artRect(ctx,x,y,18,24,hill));
+    [[0,92],[18,87],[38,96],[59,89],[81,91],[101,83]].forEach(([x,y]) => artRect(ctx,x,y,22,34,front));
+    return;
+  }
+  artCircle(ctx,78,37,22,sun,stroke);
+  inkShape(ctx,[[0,88],[24,54],[43,73],[59,47],[92,83],[120,62],[120,120],[0,120]],hill,stroke);
+  inkShape(ctx,[[0,102],[24,82],[52,105],[82,77],[111,91],[120,83],[120,120],[0,120]],front,stroke);
+  if(style === 'futuristic' || style === 'surreal' || style === 'fantasy') {
+    sparkle(ctx,28,30,12,teal);
+    sparkle(ctx,96,69,7,pink);
+  } else if(style === 'comic' || style === 'cartoon' || style === 'manga' || style === 'pop') {
+    sparkle(ctx,28,29,10,paper);
+    sparkle(ctx,104,17,7,paper);
+  }
+  if(style === 'paper' || style === 'collage' || style === 'lowpoly') {
+    inkShape(ctx,[[0,102],[24,82],[52,105],[82,77],[68,120],[0,120]],style==='lowpoly' ? '#555ca2' : pink,stroke);
+  }
+  if(['watercolor','gouache','oil','pencil','collage'].includes(style)) {
+    ctx.save();
+    ctx.globalAlpha=style==='oil' ? .22 : .13;
+    for(let i=0;i<43;i++) {
+      const x=(i*41)%119,y=(i*67)%117;
+      if(style==='watercolor') artCircle(ctx,x,y,1+(i%4),sun);
+      else inkShape(ctx,[[x,y],[x+2+i%5,y-2]],null,i%2?paper:ink,1.5);
+    }
+    ctx.restore();
+  }
+  if(style==='documentary' || style==='macro' || style==='deco') {
+    const points=style==='macro' ? [[24,63],[40,41],[64,52],[79,86],[67,104],[42,91]] : [[8,25],[8,8],[26,8],[26,11]];
+    inkShape(ctx,points,style==='macro'?hill:null,paper,2);
+    if(style==='deco') {
+      ctx.lineWidth=2;ctx.strokeStyle=front;ctx.strokeRect(7,7,106,106);
+    }
+  }
+}
+function drawPiece(ctx,choice) {
+  const {ink,paper,lavender,purple,teal,yellow,pink,blue}=artColors;
+  artRect(ctx,0,0,120,120,[lavender,teal,yellow,pink,teal,lavender,blue,yellow][choice]);
+  if(choice===0) {
+    ctx.save();ctx.translate(16,17);ctx.scale(.73,.73);drawScene(ctx);ctx.restore();
+    ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect(16,17,88,88);
+  } else if(choice===2) {
+    [[60,24,31,57],[60,24,88,57],[31,57,60,92],[88,57,60,92]].forEach(([x,y,a,b])=>inkShape(ctx,[[x,y],[a,b]],null));
+    [[60,24,pink],[31,57,teal],[88,57,blue],[60,92,paper]].forEach(([x,y,c])=>artCircle(ctx,x,y,10,c,ink));
+  } else if(choice===5) {
+    inkShape(ctx,[[60,17],[100,39],[100,79],[60,102],[20,79],[20,39]],paper);
+    inkShape(ctx,[[60,17],[100,39],[60,62],[20,39]],yellow);
+    inkShape(ctx,[[60,62],[100,39],[100,79],[60,102]],pink);
+    inkShape(ctx,[[20,39],[60,62],[60,102],[20,79]],purple);
+  } else if(choice===7) {
+    [[29,31,16,pink],[85,35,19,teal],[48,83,19,blue],[94,88,11,paper]].forEach(([x,y,r,c])=>artCircle(ctx,x,y,r,c,ink));
+    sparkle(ctx,59,53,22,paper);
+  } else {
+    const landscape = choice===6;
+    artRect(ctx,landscape?13:24,landscape?29:12,landscape?94:72,landscape?62:96,paper,ink);
+    artRect(ctx,landscape?22:32,landscape?37:20,landscape?68:51,8,purple);
+    if(choice===3 || landscape) {
+      artCircle(ctx,landscape?85:60,landscape?64:56,landscape?13:19,yellow,ink);
+      artRect(ctx,32,landscape?57:86,landscape?35:55,4,ink);
+      artRect(ctx,32,landscape?66:94,36,4,ink);
+    } else {
+      for(let row=0;row<3;row++) {
+        artRect(ctx,32,35+row*21,13,13,[pink,blue,teal][row],ink);
+        artRect(ctx,50,37+row*21,35,3,ink);
+        artRect(ctx,50,44+row*21,24,3,lavender);
+      }
+    }
+  }
+}
+function drawFormat(ctx,choice) {
+  const ratios=[1/Math.sqrt(2),Math.sqrt(2),9/16,16/9,1];
+  const labels=['A4','A4','9:16','16:9','1:1','A medida'];
+  const {ink,paper,lavender,teal,yellow,pink,blue}=artColors;
+  artRect(ctx,0,0,120,120,[lavender,teal,pink,blue,yellow,lavender][choice]);
+  const ratio = ratios[choice] || 1.4;
+  const w=86*Math.min(1,ratio),h=86*Math.min(1,1/ratio);
+  const x=(120-w)/2,y=(108-h)/2;
+  if(choice===5) ctx.setLineDash([5,4]);
+  artRect(ctx,x,y,w,h,paper,ink);
+  ctx.setLineDash([]);
+  artCircle(ctx,x+w*.68,y+h*.31,Math.min(w,h)*.13,yellow,ink);
+  inkShape(ctx,[[x+3,y+h-3],[x+w*.37,y+h*.54],[x+w*.63,y+h*.73],[x+w-3,y+h*.51],[x+w-3,y+h-3]],teal);
+  ctx.font='bold 10px system-ui';
+  ctx.textAlign='center';
+  ctx.fillStyle=ink;
+  ctx.fillText(labels[choice],60,113);
+}
+function drawComposition(ctx,choice) {
+  const {ink,paper,lavender,teal,yellow,pink,blue}=artColors;
+  artRect(ctx,0,0,120,120,lavender);
+  artRect(ctx,13,13,94,94,paper,ink);
+  if(choice===0) {
+    artCircle(ctx,60,60,28,pink,ink);
+    sparkle(ctx,60,60,12,yellow);
+  } else if(choice===1) {
+    [44,76].forEach(pos=>{
+      inkShape(ctx,[[pos,14],[pos,106]],null,'#9888a8',1);
+      inkShape(ctx,[[14,pos],[106,pos]],null,'#9888a8',1);
+    });
+    artCircle(ctx,76,44,14,pink,ink);
+  } else if(choice===2 || choice===3 || choice===6) {
+    const size=choice===6 ? 34 : 21;
+    const gap=choice===6 ? 40 : 26;
+    const cols=choice===6 ? 2 : 3;
+    const rows=choice===2 ? 2 : 1;
+    for(let j=0;j<rows;j++) for(let i=0;i<cols;i++) {
+      artRect(ctx,23+i*gap,(rows===2?29:25)+j*32,size,rows===2?24:70,[teal,pink,blue][i],ink);
+    }
+  } else if(choice===4) {
+    inkShape(ctx,[[24,60],[95,60]],null);
+    [[31,teal],[60,yellow],[89,pink]].forEach(([x,c])=>artCircle(ctx,x,60,9,c,ink));
+  } else {
+    artCircle(ctx,60,60,30,lavender,ink);
+    [[60,29,pink],[90,60,teal],[60,91,yellow],[30,60,blue]].forEach(([x,y,c])=>artCircle(ctx,x,y,8,c,ink));
+  }
+}
+function drawPalette(ctx,colors) {
+  const palette=colors || [artColors.lavender,artColors.yellow,artColors.pink,artColors.teal];
+  palette.forEach((color,i)=>artRect(ctx,i*30,0,30,120,color));
+  palette.forEach((color,i)=>artCircle(ctx,15+i*30,60,9,palette[(i+1)%4],artColors.ink));
+}
+function drawLighting(ctx,choice) {
+  const scenes=[
+    ['#dbe8fa','#fff1bf','#6d8abc','#b5ccdf'],['#d98466','#ffdf75','#de8c68','#944d68'],
+    ['#efcdf7','#fff2cf','#ca8cc2','#a89bd4'],['#1f1a34','#f9ce89','#684868','#392639'],
+    ['#291a5a','#ffca83','#766eaf','#262446'],['#2f3461','#ffe4a3','#a6abd0','#51517d']
+  ];
+  const [dark,light,mid,ground]=scenes[choice] || scenes[0];
+  const source=choice===1 || choice===4 ? [77,46] : choice===3 || choice===5 ? [15,15] : [55,18];
+  const glow=ctx.createRadialGradient(...source,4,...source,92);
+  glow.addColorStop(0,light);glow.addColorStop(1,dark);
+  artRect(ctx,0,0,120,120,glow);
+  if(choice===5) {
+    inkShape(ctx,[[8,8],[35,9],[116,114],[75,114]],'#fff0b785',null);
+    inkShape(ctx,[[17,8],[28,8],[80,112],[58,112]],'#fff9d27a',null);
+  }
+  artRect(ctx,0,88,120,32,ground);
+  ctx.save();ctx.translate(choice===1 ? 80 : 66,93);ctx.scale(1,.22);
+  artCircle(ctx,0,0,choice===1 ? 33 : 25,dark);ctx.restore();
+  const orb=ctx.createRadialGradient(choice===3?46:53,56,2,62,68,26);
+  orb.addColorStop(0,choice===4?mid:light);orb.addColorStop(1,choice===2?mid:dark);
+  if(choice===4) artCircle(ctx,60,66,25,light);
+  artCircle(ctx,60,67,23,orb);
+}
+function makeThumbnail(group,choice,detail) {
+  const canvas=el('canvas','','thumb');
+  canvas.width=120;
+  canvas.height=120;
+  canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext?.('2d');
+  if(!ctx) return canvas;
+  if(group===0) drawPiece(ctx,choice);
+  else if(group===1) drawFormat(ctx,choice);
+  else if(group===3) choice==='custom' ? drawPiece(ctx,7) : drawScene(ctx,choice);
+  else if(group===4) choice<0 ? drawPiece(ctx,7) : drawComposition(ctx,choice);
+  else if(group===5) drawPalette(ctx,detail);
+  else if(group===6) choice<0 ? drawPiece(ctx,7) : drawLighting(ctx,choice);
+  return canvas;
+}
+function drawHero() {
+  const ctx=$('hero-art').getContext?.('2d');
+  if(!ctx) return;
+  const {ink,paper,lavender,teal,yellow,pink,blue}=artColors;
+  ctx.scale(3,3);
+  ctx.save();
+  ctx.translate(42,30);ctx.rotate(-.14);
+  artRect(ctx,3,4,76,68,ink);
+  artRect(ctx,0,0,76,68,pink,ink);
+  artRect(ctx,6,6,64,47,paper,ink);
+  artRect(ctx,12,11,52,7,ink);
+  [[12,25,teal],[30,25,lavender],[48,25,yellow]].forEach(([x,y,c])=>artRect(ctx,x,y,15,21,c,ink));
+  artRect(ctx,6,57,38,4,ink);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(103,8);ctx.rotate(.16);
+  artRect(ctx,4,4,67,72,ink);
+  artRect(ctx,0,0,67,72,paper,ink);
+  ctx.save();ctx.translate(5,5);ctx.scale(.47,.47);drawScene(ctx,'comic');ctx.restore();
+  ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.strokeRect(5,5,56.4,56.4);
+  artRect(ctx,7,65,35,3,ink);
+  ctx.restore();
+  inkShape(ctx,[[109,77],[167,77],[178,83],[167,89],[109,89],[100,83]],yellow);
+  inkShape(ctx,[[153,77],[153,89]],null);
+  artRect(ctx,109,78,11,10,blue);
+  sparkle(ctx,23,42,12,paper);
+  sparkle(ctx,187,28,10,yellow);
+  sparkle(ctx,179,58,8,pink);
+  artCircle(ctx,37,80,3,teal,ink);
+  artCircle(ctx,92,20,3,pink,ink);
+}
+const names = ['Tipo de pieza','Formato y relación de aspecto','Tema y contenido textual','Estilo visual'];
+const blank = () => ({values:['','','',''], keys:['','','',''], codes:['','','',''], exact:'', reduction:'', reduced:'', reference:'', referenceFormat:'', series:false, final:false, notes:'', custom:-1, visual:{}});
+const storageKeys = ['laboratorio-imagen-borrador-v1','laboratorio-imagen-historial-v1'];
+function readStorage(key,fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+function saveStorage(key,value) {
+  try { localStorage.setItem(key,JSON.stringify(value)); return true; }
+  catch { return false; }
+}
+let state = {...blank(),...readStorage(storageKeys[0],blank())};
+if(state.final) {
+  for(const step of extraSteps) {
+    state.visual[step.name] ??= {name:'Según el estilo',detail:''};
+  }
+}
+let records = readStorage(storageKeys[1],[]);
+let previewUrl = '';
+
+function el(tag, text='', className='') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+}
+function button(title, handler, className='') {
+  const node = el('button',title,className);
+  node.type = 'button';
+  node.addEventListener('click',handler);
+  return node;
+}
+function actions(parent,...buttons) {
+  const block = el('div','','actions');
+  block.append(...buttons);
+  parent.append(block);
+  return block;
+}
+function normalize(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+function concise(value) {
+  const first = value.split('\n')[0];
+  return first.length > 115 ? first.slice(0,112)+'…' : first;
+}
+function recommendedFormat() {
+  return ({T1:4,T2:0,T3:1,T4:0,T5:0,T6:3,T7:3,T8:3})[state.keys[0]] ?? 0;
+}
+function stylesForState() {
+  const context = normalize(state.values[3]+' '+state.values[2]);
+  if (/modern|minimali|sobri/.test(context)) return ['editorial','vector','technical'];
+  if (/dibujo|pintura/.test(context)) return ['watercolor','comic','technical'];
+  if (/ciencia|ciclo|mapa|anatomia/.test(context)) return ['technical','vector','editorial'];
+  return ({
+    T1:['photo','watercolor','comic'], T2:['vector','editorial','comic'],
+    T3:['technical','vector','editorial'], T4:['comic','retro','editorial'],
+    T5:['vector','editorial','watercolor'], T6:['three','photo','technical'],
+    T7:['editorial','photo','three'], T8:['editorial','comic','three']
+  })[state.keys[0]] ?? ['editorial','vector','comic'];
+}
+function setValue(index,value,key='',code='') {
+  state.values[index] = value;
+  state.keys[index] = key;
+  state.codes[index] = code;
+  if(index === 2) {
+    state.exact = '';
+    state.reduction = '';
+    state.reduced = '';
+  }
+}
+function choose(index,choice) {
+  state.custom=-1;
+  applyChoice(index,choice);
+  renderAndFocus(state.custom===index?'answer-text':'step-title');
+}
+function decode(code, active) {
+  const compact = normalize(code).replace(/\s+/g,'');
+  const direct = compact.match(/^([tfe])([1-9]\d?)$/);
+  if(direct) {
+    const index = {t:0,f:1,e:3}[direct[1]];
+    const choice = Number(direct[2])-1;
+    if(choice < ({0:8,1:6,3:styleOptions().length})[index]) return [index,choice];
+  }
+  const alias = compact.match(/^([24])?([a-f])$/);
+  if(!alias) return null;
+  const index = alias[1] ? ({2:1,4:3})[alias[1]] : active;
+  const choice = alias[2].charCodeAt(0)-97;
+  if(index === 1 || (index === 3 && choice < 4)) return [index,choice];
+  return null;
+}
+function inferType(value) {
+  const words = normalize(value);
+  return [/\b(ilustracion|imagen creativa)\b/,/\binfografia\b/,/\b(grafico|diagrama)\b/,/\b(cartel|poster)\b/,/\b(ficha|tarjeta educativa)\b/,/\b(render|escena 3d)\b/,/\b(portada|cabecera)\b/].findIndex(pattern => pattern.test(words));
+}
+function inferFormat(value) {
+  const words = normalize(value);
+  return [/a4\s+vertical|vertical\s+a4|1\s*:\s*1[.,]41/,/a4\s+horizontal|horizontal\s+a4|1[.,]41\s*:\s*1/,/9\s*:\s*16|pantalla de movil/,/16\s*:\s*9/,/\bcuadrad[oa]\b|\b1\s*:\s*1\b/].findIndex(pattern => pattern.test(words));
+}
+function specificFormat(value) {
+  return /\d+(?:[.,]\d+)?\s*[:×x]\s*\d+(?:[.,]\d+)?|\b(?:a[0-6]|carta|oficio)\b.*\b(?:vertical|horizontal|apaisad[oa])\b/i.test(value);
+}
+function styleIsSpecific(value) {
+  const words = normalize(value);
+  return /\b(acuarela|oleo|gouache|acrilico|carboncillo|lapiz|comic|manga|anime|vectorial|fotografico|foto|fotorrealista|minimalista|editorial|cinematografico|grabado|collage|risografia|plastilina|pixel art|retro|vintage|3d|surrealista|low poly|tinta|grafos|papel recortado|pintura digital|ciberpunk|art deco|cartoon|pastel|cientifica|botanica|realista)\b/.test(words)
+    || (/\b(paleta|trazo|contorno|textura|iluminacion|tipografia|neon)\b/.test(words) && words.split(/\s+/).length > 3);
+}
+function applyChoice(index,choice) {
+  const isCustom = choice === ({0:7,1:5,3:3})[index];
+  if (isCustom) {
+    if (!stepReady(index)) state.custom = index;
+    return;
+  }
+  const code = ['T','F','','E'][index]+(choice+1);
+  const key = index === 3 ? styleOptions()[choice] : code;
+  const label = index === 0 ? types[choice][0] : index === 1 ? formats[choice][0] : catalog[key][0];
+  setValue(index,label,key,code);
+  if (state.custom === index) state.custom = -1;
+}
+function readAnswer(index, raw, isCustom=false) {
+  const value = raw.trim();
+  if (!value) return false;
+  const codes = value.split(/[;,\n]+/).map(part => decode(part,index));
+  if (codes.every(Boolean)) {
+    codes.sort((a,b) => a[0]-b[0]).forEach(([step,choice]) => applyChoice(step,choice));
+    return true;
+  }
+  if (/^elige tu$/.test(normalize(value))) {
+    if(index === 1) { applyChoice(1,recommendedFormat()); return true; }
+    if(index === 3) { applyChoice(3,0); return true; }
+  }
+  if(index === 0) {
+    const type = inferType(value);
+    if (type >= 0 && !isCustom) { applyChoice(0,type); return true; }
+    if (isCustom || /comic|logotipo|viñeta|pegatina|banner|mapa conceptual|fotografia|dibujo/.test(normalize(value))) { setValue(0,value,'T8','T8'); return true; }
+  }
+  if(index === 1) {
+    const format = inferFormat(value);
+    if (format >= 0 && !isCustom) { applyChoice(1,format); return true; }
+    if (specificFormat(value)) { setValue(1,value,'F6','F6'); return true; }
+  }
+  if(index === 2) {
+    if (value.length > 2 && !/^(?:sobre\s+)?(?:la\s+|el\s+)?(?:naturaleza|ciencia|historia|educacion|un tema|algo)$/.test(normalize(value))) {
+      setValue(2,value);
+      return true;
+    }
+  }
+  if(index === 3 && (styleIsSpecific(value) || (isCustom && normalize(value).split(/\s+/).length > 1))) {
+    setValue(3,value,'','E4');
+    return true;
+  }
+  return false;
+}
+const fieldNames = /^(tipo(?: de pieza)?|formato(?: y relaci[oó]n de aspecto)?|tema(?: y contenido textual)?|contenido(?: textual)?|textos? exactos?|estilo(?: visual)?)\s*[:=]\s*/gimu;
+function ingest(raw,index) {
+  const fields = [...raw.matchAll(fieldNames)];
+  if (fields.length) {
+    const lead = raw.slice(0,fields[0].index).trim();
+    const entries = fields.map((field,i) => ({
+      name: normalize(field[1]),
+      value: raw.slice(field.index+field[0].length, fields[i+1]?.index).trim()
+    }));
+    if(lead) ingest(lead,index);
+    const topic = entries.filter(entry => /^(tema|contenido)/.test(entry.name)).map(entry => entry.value).filter(Boolean).join('\n');
+    const exact = entries.filter(entry => /^texto/.test(entry.name)).map(entry => entry.value).filter(Boolean).join('\n');
+    for(const [step,label] of [[0,'tipo'],[1,'formato']]) {
+      const entry = entries.find(item => item.name.startsWith(label));
+      if(entry) readAnswer(step,entry.value);
+    }
+    if(topic || exact) readAnswer(2,topic || exact);
+    if(exact && state.values[2]) state.exact = exact;
+    const style = entries.find(entry => entry.name.startsWith('estilo'));
+    if(style && !readAnswer(3,style.value)) state.values[3] = style.value ? 'Por concretar · '+style.value : '';
+    return true;
+  }
+  const fragments = raw.split(/\s+en\s+|\s+estilo\s+|,|\s+sobre\s+/i);
+  const accepted = readAnswer(index,raw,state.custom === index);
+  if ((index === 0 || index === 1) && fragments.length > 1) {
+    if(!state.values[0]) readAnswer(0,fragments[0]);
+    if(!state.values[1]) fragments.some(fragment => readAnswer(1,fragment));
+    if(!styleIsSpecific(state.values[3])) {
+      const style = raw.match(/\bestilo\s+([^,.\n]+)/i)?.[1];
+      if(style && !readAnswer(3,style)) state.values[3] = 'Por concretar · '+style;
+    }
+    const subject = raw.match(/\bsobre\s+(.+?)(?=\s+en\s+(?:a4|16:?9|9:?16)|[,\n]|$)/i)?.[1];
+    if(subject && !state.values[2]) readAnswer(2,subject);
+  }
+  return accepted || (index === 0 && Boolean(state.values[0])) || (index === 1 && Boolean(state.values[1]));
+}
+function pending() {
+  return [0,1,2,3,4,5,6].findIndex(index=>!stepReady(index));
+}
+function renderAndFocus(id='step-title') {
+  render();
+  const target=$(id);
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView?.({block:'start'});
+}
+function resetFrom(mode) {
+  const prior = state;
+  state = blank();
+  designClosed=false;
+  finalStatus='';
+  if(mode === 'series') {
+    for(const index of [0,1,3]) {
+      state.values[index] = prior.values[index];
+      state.keys[index] = prior.keys[index];
+      state.codes[index] = prior.codes[index];
+    }
+    state.visual={...prior.visual};
+    state.series = true;
+  }
+  $('reference-description').value = '';
+  $('reference-file').value = '';
+  clearPreview();
+  renderAndFocus();
+}
+function stepReady(index) {
+  if(index < 4) {
+    const value=state.values[index];
+    return Boolean(value && !value.startsWith('Por concretar ·'));
+  }
+  return Boolean(state.visual[extraSteps[index-4].name]);
+}
+function editStep(index) {
+  const latest=$('step-title');
+  if(!stepReady(index)) {
+    latest?.scrollIntoView?.({block:'start'});
+    return;
+  }
+  state.final=false;
+  designClosed=false;
+  state.custom=-1;
+  if(index < 4) {
+    state.values[index]='';
+    state.keys[index]='';
+    state.codes[index]='';
+    if(index===2) {
+      state.exact='';
+      state.reduction='';
+      state.reduced='';
+    }
+  } else {
+    delete state.visual[extraSteps[index-4].name];
+  }
+  renderAndFocus();
+}
+function renderChecklist() {
+  const list=$('checklist');
+  list.replaceChildren();
+  const next=pending();
+  const quickLabels=['Pieza','Formato','Tema','Estilo','Compos.','Paleta','Luz'];
+  [...names,...extraSteps.map(step=>step.name)].forEach((name,index)=>{
+    const done=stepReady(index);
+    const current=index===next;
+    const row=el('li');
+    const item=button('',()=>editStep(index),done?'done':current?'current':'');
+    item.setAttribute('aria-label',(done?'Editar ':current?'Paso actual. ':'Pendiente. ')+name);
+    if(current) item.setAttribute('aria-current','step');
+    item.disabled=!done && !current;
+    const marker=el('span',done?'✓ ':'○ ','check-number');
+    marker.setAttribute('aria-hidden','true');
+    item.append(marker,el('span',name,'full-name'),el('span',quickLabels[index],'short-name'));
+    if(done) {
+      const value=index<4 ? state.values[index] : state.visual[extraSteps[index-4].name].name;
+      item.append(el('span',concise(value),'value'));
+      item.title=name+': '+value;
+    }
+    row.append(item);
+    list.append(row);
+  });
+  $('reset-actions').hidden=state.final || ![0,1,2,3,4,5,6].some(stepReady);
+}
+function styleOptions() {
+  const base=stylesForState();
+  return [...base,'custom',...Object.keys(catalog).filter(key=>!base.includes(key))];
+}
+function primaryOptions(parent,index) {
+  if(index===2) return;
+  const options = index===0 ? types : index===1 ? formats : styleOptions().map(key=>
+    key==='custom' ? ['Opción personalizada','Ejemplo: «Acuarela suave con textura de papel y paleta pastel».'] : catalog[key]
+  );
+  const block=el('div','','choices');
+  options.forEach(([name,detail],choice)=>{
+    const prefix=['T','F','','E'][index]+(choice+1);
+    const alias=index>0 && choice<(index===1?6:4)?' / '+String.fromCharCode(65+choice):'';
+    const option=button('',()=>choose(index,choice),'choice');
+    option.append(makeThumbnail(index,index===3?styleOptions()[choice]:choice),el('strong',prefix+alias+' · '+name),el('small',detail));
+    if((index===1 && choice===recommendedFormat()) || (index===3 && choice===0)) option.append(el('small','⭐ Recomendada','recommended'));
+    block.append(option);
+  });
+  parent.append(block);
+}
+function extraQuestion(parent,index) {
+  const step=extraSteps[index-4];
+  stepTitle(parent,(index+1)+'. '+step.instruction);
+  const select=(name,detail)=>{
+    state.visual[step.name]={name,detail};
+    state.custom=-1;
+    renderAndFocus();
+  };
+  const block=el('div','','choices');
+  step.options.forEach(([name,detail,colors],choice)=>{
+    const option=button('',()=>select(name,detail),'choice');
+    option.append(makeThumbnail(index,choice,colors),el('strong',name),el('small',detail));
+    block.append(option);
+  });
+  const automatic=button('',()=>select('Según el estilo',''),'choice');
+  automatic.append(makeThumbnail(3,state.keys[3]||'comic'),el('strong','Según el estilo'),el('small','Aplicar una opción coherente con el tipo de pieza y el estilo.'));
+  const own=button('',()=>{
+    state.custom=index;
+    renderAndFocus('visual-custom');
+  },'choice');
+  own.append(makeThumbnail(index,-1),el('strong','Opción personalizada'),el('small','Ejemplo: «'+step.example+'»'));
+  block.append(automatic,own);
+  parent.append(block);
+  if(state.custom!==index) return;
+  const form=el('form');
+  const label=el('label','Describe tu opción');
+  label.htmlFor='visual-custom';
+  const text=el('textarea');
+  text.id='visual-custom';
+  text.required=true;
+  text.placeholder=step.example;
+  form.append(label,text,buttonSubmit('Usar esta opción'));
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if(text.value.trim()) select(text.value.trim(),'');
+  });
+  parent.append(form);
+}
+function question(parent,index) {
+  const heading = [
+    '¿Qué tipo de pieza quieres crear?',
+    '¿Qué formato y proporción necesitas?',
+    '¿Cuál es el tema principal y qué texto, datos o elementos quieres incluir?',
+    '¿Qué estilo visual quieres aplicar?'
+  ][index];
+  stepTitle(parent,(index+1)+'. '+heading);
+  if(index === 3 && state.values[3]) parent.append(el('p',state.values[3],'muted'));
+  primaryOptions(parent,index);
+  const example = index === 2 ? types[Number(state.keys[0]?.slice(1))-1]?.[2] ?? types[7][2]
+    : ['Tipo: T2\nFormato: F1\nTema: El ciclo del agua, con sus cuatro fases.\nEstilo: vectorial didáctico','4:5 para Instagram','','Acuarela suave sobre papel, en tonos pastel.'][index];
+  parent.append(el('p','💡 Ejemplo de lo que puedes escribir: «'+example+'»','muted'));
+  const form = el('form');
+  const title = el('label',state.custom === index ? 'Escribe tu opción personalizada' : 'Tu respuesta');
+  title.htmlFor = 'answer-text';
+  const input = el('textarea');
+  input.id = 'answer-text';
+  input.required = true;
+  input.placeholder = index === 2 ? 'Idea, apuntes o textos exactos' : 'Código, descripción o varios apartados con su nombre';
+  const status = el('p','','status');
+  status.setAttribute('role','status');
+  form.append(title,input);
+  actions(form,buttonSubmit('Continuar'));
+  form.append(status);
+  if(index === 1 || index === 3) form.append(el('p','Puedes escribir «elige tú» para aplicar la recomendación.','muted'));
+  form.addEventListener('submit',event => {
+    event.preventDefault();
+    if(!ingest(input.value,index)) {
+      if(index === 3 && input.value.trim()) {
+        state.values[3] = 'Por concretar · '+input.value.trim();
+        renderAndFocus();
+      } else {
+        status.textContent = ['Indica una pieza concreta o elige T8 para describirla.','Indica una proporción concreta, por ejemplo, 4:5.','Añade un elemento, una escena o los puntos que quieres incluir.','Describe la técnica, la paleta o el acabado.'][index];
+      }
+      return;
+    }
+    if(state.custom === index && state.values[index] && !state.values[index].startsWith('Por concretar ·')) state.custom = -1;
+    renderAndFocus(state.custom === index ? 'answer-text' : 'step-title');
+  });
+  parent.append(form);
+}
+function stepTitle(parent,title) {
+  const heading = el('h2',title);
+  heading.id = 'step-title';
+  heading.tabIndex = -1;
+  parent.append(heading);
+}
+function buttonSubmit(label) {
+  const node = el('button',label,'primary');
+  node.type = 'submit';
+  return node;
+}
+function needsReduction() {
+  const counts = {T1:65,T2:125,T3:100,T4:70,T5:150,T6:65,T7:45,T8:100};
+  const threshold = counts[state.keys[0]] ?? 100;
+  const words = state.values[2].split(/\s+/).length;
+  return words > threshold * (['F3','F5'].includes(state.keys[1]) ? .65 : 1);
+}
+function reductionQuestion(parent) {
+  stepTitle(parent,'8. ¿Cuánto quieres resumir el texto?');
+  parent.append(el('p','Los textos exactos que hayas indicado se conservarán. Podrás revisar la selección antes de seguir.','muted'));
+  const modes = [
+    ['S1','Reducción ligera',.8],['S2','Reducción media',.6],
+    ['S3','Reducción intensa',.35],['S4','Personalizada',1]
+  ];
+  const form = el('form');
+  const input = el('textarea');
+  input.id = 'reduction-text';
+  const label = el('label','Selecciona una opción y revisa el texto que irá en el diseño');
+  label.htmlFor = input.id;
+  form.hidden = true;
+  input.required = true;
+  let mode = '';
+  const options = modes.map(([code,name,ratio]) => button(code+' · '+name,() => {
+    mode = code;
+    form.hidden = false;
+    const units = state.values[2].match(/[^.!?\n]+[.!?]*|\n/g) ?? [state.values[2]];
+    const important = units.filter(unit => /[\p{L}\p{N}]/u.test(unit));
+    const selected = important.slice(0,Math.ceil(important.length*ratio)).join(' ').trim();
+    input.value = selected;
+    input.focus();
+  },'choice'));
+  actions(parent,...options);
+  parent.append(el('p','S4 · Ejemplo: «Mantén los cuatro títulos y resume cada apartado en una frase».','muted'));
+  form.append(label,input,buttonSubmit('Usar este texto'));
+  form.addEventListener('submit',event => {
+    event.preventDefault();
+    if(!input.value.trim()) return;
+    state.reduction = mode;
+    state.reduced = input.value.trim();
+    renderAndFocus();
+  });
+  parent.append(form);
+}
+function visualValue(name,fallback) {
+  const option=state.visual[name];
+  return option && option.name!=='Según el estilo' ? [option.name,option.detail].filter(Boolean).join(' · ') : fallback;
+}
+function makeDesign() {
+  const style = catalog[state.keys[3]];
+  return [
+    ['Tipo de pieza',state.values[0]],
+    ['Estilo',state.values[3]],
+    ['Técnica',style?.[1] ?? 'Acabado y materiales acordes al estilo descrito'],
+    ['Composición',visualValue('Composición',layouts[Number(state.keys[0].slice(1))-1] ?? layouts[7])],
+    ['Paleta',visualValue('Paleta',style?.[2] ?? 'Adaptada al estilo, con contraste entre fondo y texto')],
+    ['Iluminación',visualValue('Iluminación',style?.[3] ?? 'Coherente con la escena y el estilo')],
+    ['Ambiente',style?.[4] ?? 'Acorde con el tema y el público indicados'],
+    ['Formato',state.values[1]],
+    ['Tipografía',style?.[5] ?? 'Legible, coherente con el estilo y de alto contraste cuando haya texto']
+  ];
+}
+function exactCopy() {
+  if(state.exact) return state.exact;
+  const quoted = [...state.values[2].matchAll(/«([^»]+)»|“([^”]+)”|"([^"\n]+)"/g)].map(match => match[1] ?? match[2] ?? match[3]);
+  const title = state.values[2].match(/(?:^|[.\n])\s*t[ií]tulo(?: exacto)?\s*:\s*([^\n«“"]+)/i)?.[1]?.trim();
+  return [...new Set([...quoted,...(title ? [title] : [])])].join('\n');
+}
+function getPrompt() {
+  const noText = /\bsin (?:ning[uú]n )?texto\b/i.test(state.values[2]) && !state.exact;
+  const design = makeDesign().map(([field,value]) => field+': '+value).join('\n');
+  const copy = exactCopy();
+  return [
+    'Genera una pieza visual siguiendo esta especificación.',
+    design,
+    'Tema y contenido facilitado:\n'+(state.reduced || state.values[2]),
+    noText ? 'Crea la imagen sin texto ni letras.' : copy
+      ? 'Textos que debes reproducir literalmente, con su ortografía y acentuación:\n'+copy
+      : 'Incorpora texto únicamente cuando se haya solicitado en el encargo. Mantén la ortografía en español cuando corresponda.',
+    state.reference ? 'Referencia visual que debes adaptar al nuevo contenido:\n'+state.reference : '',
+    state.notes ? 'Ajustes específicos, con prioridad sobre las indicaciones visuales anteriores:\n'+state.notes : '',
+    'Respeta la proporción indicada, deja márgenes de seguridad y evita recortar elementos relevantes. Usa un recorrido visual claro. No inventes datos, cifras, fechas, fuentes, firmas ni logotipos.'
+  ].filter(Boolean).join('\n\n');
+}
+function table(parent,rows) {
+  const node = el('table');
+  const body = el('tbody');
+  rows.forEach(([name,value]) => {
+    const row = el('tr');
+    const key = el('th',name);
+    key.scope = 'row';
+    row.append(key,el('td',value));
+    body.append(row);
+  });
+  node.append(body);
+  parent.append(node);
+}
+function blockTitle(parent,title) {
+  const section = el('section');
+  section.append(el('h3',title));
+  parent.append(section);
+  return section;
+}
+async function copyText(text,status,source) {
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copiado.';
+  } catch {
+    if(source) {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      status.textContent = 'Texto seleccionado. Usa la opción Copiar de tu navegador.';
+    } else {
+      status.textContent = 'El navegador no permitió copiar. Selecciona el texto y usa Copiar.';
+    }
+  }
+}
+function promptBlock(parent,prompt) {
+  const pre = el('pre',prompt);
+  pre.tabIndex = 0;
+  parent.append(pre);
+  const status = el('p','','status');
+  status.setAttribute('role','status');
+  actions(parent,button('Copiar prompt',() => copyText(prompt,status,pre),'primary'));
+  parent.append(status);
+}
+function addRecord(prompt) {
+  const existing = records.find(record => record.prompt === prompt);
+  if (existing) return saveStorage(storageKeys[1],records);
+  const record = {
+    title:concise(state.values[2]),
+    prompt,
+    date:new Date().toISOString()
+  };
+  records = [record,...records];
+  return saveStorage(storageKeys[1],records);
+}
+let finalStatus = '';
+let designClosed = false;
+let editing = false;
+function revisions(parent) {
+  const details = el('details');
+  details.open = editing;
+  details.append(el('summary','Ajustar detalles del diseño'));
+  const form = el('form');
+  const label = el('label','Indica el ajuste que quieres aplicar');
+  label.htmlFor = 'revision';
+  const input = el('textarea');
+  input.id = 'revision';
+  input.required = true;
+  input.value = state.notes;
+  input.placeholder = 'Haz el título más grande y cambia el fondo a azul claro.';
+  form.append(label,input,buttonSubmit('Aplicar ajuste'));
+  form.addEventListener('submit',event => {
+    event.preventDefault();
+    if(!input.value.trim()) return;
+    state.notes = input.value.trim();
+    state.final = false;
+    designClosed = false;
+    editing = false;
+    renderAndFocus();
+  });
+  details.append(form);
+  parent.append(details);
+}
+function proposal(parent) {
+  stepTitle(parent,'Propuesta de contenido y diseño');
+  const concept = blockTitle(parent,'Concepto visual');
+  concept.append(el('p',state.values[0]+' sobre '+concise(state.values[2])+
+    (state.reference ? ' · Adaptación de la imagen de referencia' : state.series ? ' · Continuación de una serie' : '')));
+  table(blockTitle(parent,'Ficha de diseño'),makeDesign());
+  blockTitle(parent,'Estructura y recorrido visual').append(el('p',makeDesign()[3][1]));
+  blockTitle(parent,'Textos exactos incluidos').append(el('p',exactCopy() || 'El encargo puede incluir contenido de apoyo según los apuntes facilitados.'));
+  if (state.reduction) {
+    table(blockTitle(parent,'Tabla de síntesis'),[
+      ['Original',state.values[2]],['Versión reducida',state.reduced],
+      ['Información omitida o trasladada',state.reduced === state.values[2] ? 'Se conservó el contenido original.' :
+        'Queda como referencia el texto original. El diseño usará la versión reducida y conservará los textos marcados como exactos.']
+    ]);
+  }
+  if(state.notes) blockTitle(parent,'Ajustes solicitados').append(el('p',state.notes));
+  promptBlock(blockTitle(parent,'Prompt listo para copiar'),getPrompt());
+  revisions(parent);
+  actions(parent,button('Aprobar y guardar',() => {
+    state.final = true;
+    finalStatus = addRecord(getPrompt()) ? 'Prompt guardado en el historial.' : 'El historial está disponible durante esta sesión.';
+    renderHistory();
+    renderAndFocus();
+  },'primary'));
+  parent.append(el('p','¿Apruebas esta propuesta de contenido y diseño o quieres hacer algún ajuste antes de cerrar?','muted'));
+}
+function finalStep(parent) {
+  if(designClosed) {
+    stepTitle(parent,'Diseño finalizado');
+    actions(parent,button('Empezar otro encargo',() => resetFrom(''),'primary'),button('Descargar JSON',downloadJSON));
+    return;
+  }
+  stepTitle(parent,'Prompt final listo para copiar');
+  if(finalStatus) parent.append(el('p',finalStatus,'status'));
+  promptBlock(parent,getPrompt());
+  actions(parent,
+    button('A · Ajustar detalles',() => {
+      editing = true;
+      state.final = false;
+      renderAndFocus('revision');
+    }),
+    button('B · Otra imagen con el mismo diseño',() => resetFrom('series')),
+    button('C · Empezar desde cero',() => resetFrom('')),
+    button('D · Finalizar',() => {designClosed=true;renderAndFocus();})
+  );
+  actions(parent,button('Descargar JSON',downloadJSON));
+}
+function render() {
+  renderChecklist();
+  const parent = $('wizard');
+  parent.replaceChildren();
+  const index = pending();
+  if(state.final) finalStep(parent);
+  else if(index >= 4) extraQuestion(parent,index);
+  else if(index >= 0) question(parent,index);
+  else if(needsReduction() && !state.reduction) reductionQuestion(parent);
+  else proposal(parent);
+  $('history-count').textContent = '('+records.length+')';
+  saveStorage(storageKeys[0],state);
+}
+
+function renderHistory() {
+  const list = $('history-list');
+  list.replaceChildren();
+  const query = normalize($('search-history').value);
+  const filtered = records.filter(record => normalize(record.title+' '+record.prompt).includes(query));
+  for(const record of filtered) {
+    const item = el('details','','panel');
+    const date = new Date(record.date).toLocaleDateString('es-ES');
+    item.append(el('summary',record.title+' · '+date));
+    promptBlock(item,record.prompt);
+    list.append(item);
+  }
+  if(!filtered.length) list.append(el('p',query ? 'No hay resultados para esta búsqueda.' : 'Aparecerán aquí los prompts que apruebes.','muted'));
+}
+$('open-history').addEventListener('click',() => {
+  $('history').hidden = !$('history').hidden;
+  $('open-history').setAttribute('aria-expanded',String(!$('history').hidden));
+  if(!$('history').hidden) {
+    renderHistory();
+    $('history-title').focus();
+  }
+});
+$('open-history').setAttribute('aria-expanded','false');
+$('open-history').setAttribute('aria-controls','history');
+$('search-history').addEventListener('input',renderHistory);
+function downloadJSON() {
+  const data={version:2,project:state,records};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const link=el('a');
+  link.href=url;
+  link.download='laboratorio-prompts.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function validRecord(record) {
+  return record && typeof record.title==='string' && typeof record.prompt==='string' && Number.isFinite(Date.parse(record.date));
+}
+function restoreProject(project) {
+  if(!project || typeof project!=='object') throw new Error('Proyecto incompatible');
+  const empty=blank();
+  for(const property of ['values','keys','codes']) {
+    if(!Array.isArray(project[property]) || project[property].length!==4 ||
+      !project[property].every(value=>typeof value==='string')) throw new Error('Apartados incompatibles');
+    empty[property]=[...project[property]];
+  }
+  for(const property of ['exact','reduction','reduced','reference','referenceFormat','notes']) {
+    if(typeof project[property]==='string') empty[property]=project[property];
+  }
+  for(const step of extraSteps) {
+    const value=project.visual?.[step.name];
+    if(value && typeof value.name==='string' && typeof value.detail==='string') {
+      empty.visual[step.name]={name:value.name,detail:value.detail};
+    }
+  }
+  empty.series=project.series===true;
+  empty.final=project.final===true && empty.values.every(Boolean) &&
+    extraSteps.every(step=>Boolean(empty.visual[step.name]));
+  return empty;
+}
+$('restore').addEventListener('click',()=>$('restore-file').click());
+$('restore-file').addEventListener('change',async event=>{
+  const file=event.target.files[0];
+  event.target.value='';
+  if(!file) return;
+  const status=$('import-status');
+  try {
+    const data=JSON.parse(await file.text());
+    if(![1,2].includes(data.version) || !Array.isArray(data.records) || !data.records.every(validRecord)) {
+      throw new Error('Formato incompatible');
+    }
+    const imported=data.version===2 ? restoreProject(data.project) : null;
+    const prompts=new Set(records.map(record=>record.prompt));
+    for(const {title,prompt,date} of data.records) {
+      if(prompts.has(prompt)) continue;
+      records.push({title,prompt,date});
+      prompts.add(prompt);
+    }
+    records.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+    const saved=saveStorage(storageKeys[1],records);
+    if(imported) {
+      const hasDraft=!state.final && state.values.some(Boolean);
+      if(!hasDraft || window.confirm('¿Quieres abrir el proyecto importado en lugar del borrador actual?')) {
+        state=imported;
+        designClosed=false;
+        finalStatus='';
+        editing=false;
+        $('reference-description').value=state.reference;
+        $('reference-file').value='';
+        clearPreview();
+        status.textContent='Proyecto e historial importados.';
+      } else {
+        status.textContent='Historial importado. Tu borrador sigue abierto.';
+      }
+    } else {
+      status.textContent='Historial importado. Se conservaron los prompts existentes.';
+    }
+    if(!saved) status.textContent+=' El historial está disponible durante esta sesión.';
+    renderHistory();
+    renderAndFocus();
+  } catch {
+    status.textContent='Selecciona un archivo JSON exportado desde el Laboratorio.';
+  }
+});
+$('reset').addEventListener('click',() => {
+  const panel = $('reset-actions');
+  if(panel.querySelector('.restart-options')) {
+    panel.querySelector('.restart-options').remove();
+    return;
+  }
+  const buttons = actions(panel,button('Desde cero',() => resetFrom('')));
+  buttons.classList.add('restart-options');
+  if([0,1,3].every(index => state.values[index] && !state.values[index].startsWith('Por concretar ·'))) {
+    buttons.prepend(button('Mantener los parámetros visuales',() => resetFrom('series'),'primary'));
+  }
+});
+$('reset').textContent = 'Nuevo encargo';
+
+const referenceInstructions = 'Analiza únicamente la imagen adjunta como modelo para una nueva pieza. Devuelve una ficha que pueda copiarse al Laboratorio de imágenes con IA. Escribe cada campo en una línea con estas etiquetas: Tipo, Formato, Estilo, Técnica, Composición, Paleta, Iluminación, Ambiente y Tipografía. Usa un código T1–T8 para Tipo si puedes deducirlo: T1 ilustración, T2 infografía, T3 gráfico, T4 cartel, T5 ficha visual, T6 render 3D, T7 cabecera y T8 otro (especifica). Para Formato, indica la relación de aspecto aproximada. Describe lo visible, evita inventar detalles y no deduzcas el tema nuevo ni transcribas datos invisibles.';
+$('copy-reference').addEventListener('click',() => {
+  const status = $('reference-status');
+  const existing = document.querySelector('#reference pre');
+  const pre = existing || el('pre',referenceInstructions);
+  if(!existing) status.before(pre);
+  copyText(referenceInstructions,status,pre);
+});
+function clearPreview() {
+  if(previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = '';
+  const preview = $('reference-preview');
+  preview.removeAttribute('src');
+  preview.hidden = true;
+  $('reference-size').textContent = '';
+  const resetOptions = document.querySelector('.restart-options');
+  if(resetOptions) resetOptions.remove();
+}
+$('reference-file').addEventListener('change',event => {
+  clearPreview();
+  state.referenceFormat = '';
+  const file = event.target.files[0];
+  if(!file) return;
+  const preview = $('reference-preview');
+  previewUrl = URL.createObjectURL(file);
+  preview.onload = () => {
+    const width = preview.naturalWidth;
+    const height = preview.naturalHeight;
+    preview.hidden = false;
+    const ratio = width/height;
+    const common = [[1/Math.sqrt(2),0],[Math.sqrt(2),1],[9/16,2],[16/9,3],[1,4]];
+    const match = common.find(([aspect]) => Math.abs(ratio/aspect-1)<.035);
+    state.referenceFormat = match ? 'F'+(match[1]+1) : width+' × '+height+' px; proporción aproximada '+ratio.toFixed(2)+':1';
+    $('reference-size').textContent = 'Imagen: '+width+' × '+height+' px · '+(match ? formats[match[1]][0] : ratio.toFixed(2)+':1');
+  };
+  preview.onerror = () => {
+    $('reference-size').textContent = 'El navegador no pudo abrir esta imagen. Prueba con una JPG o PNG.';
+  };
+  preview.src = previewUrl;
+});
+$('reference-form').addEventListener('submit',event => {
+  event.preventDefault();
+  const description = $('reference-description').value.trim();
+  if(!description) {
+    $('reference-status').textContent = 'Escribe o pega la descripción del modelo.';
+    return;
+  }
+  if(state.final) {
+    const detected=state.referenceFormat;
+    resetFrom('');
+    state.referenceFormat=detected;
+    $('reference-description').value = description;
+  }
+  state.reference = description;
+  const lines = description.split('\n');
+  const sourceFormat = lines.find(line => /^formato\s*:/i.test(line));
+  const sourceType = lines.find(line => /^tipo(?: de pieza)?\s*:/i.test(line));
+  const sourceStyle = lines.find(line => /^estilo(?: visual)?\s*:/i.test(line));
+  for(const step of extraSteps) {
+    const source=lines.find(line=>normalize(line).startsWith(normalize(step.name)+':'));
+    const value=source?.slice(source.indexOf(':')+1).trim();
+    if(value && !state.visual[step.name]) state.visual[step.name]={name:value,detail:''};
+  }
+  for(const [step,line] of [[0,sourceType],[1,sourceFormat],[3,sourceStyle]]) {
+    if(line && !state.values[step]) readAnswer(step,line.slice(line.indexOf(':')+1));
+  }
+  if(!state.values[0]) readAnswer(0,description);
+  if(!state.values[1]) readAnswer(1,state.referenceFormat || description);
+  if(!state.values[3] && !sourceStyle && styleIsSpecific(description)) setValue(3,concise(description),'','E4');
+  $('reference-status').textContent = 'Modelo aplicado. El asistente pedirá los apartados pendientes.';
+  renderAndFocus();
+});
+$('remove-reference').addEventListener('click',() => {
+  state.reference = '';
+  state.referenceFormat = '';
+  $('reference-file').value = '';
+  $('reference-description').value = '';
+  $('reference-status').textContent = 'Modelo retirado del encargo.';
+  clearPreview();
+  if(state.final) state.final = false;
+  render();
+});
+if(state.reference) $('reference-description').value = state.reference;
+drawHero();
+render();
+</script>
+</body>
+</html>

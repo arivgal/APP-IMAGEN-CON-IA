@@ -45,12 +45,13 @@ textarea,input[type=search]{width:100%;padding:8px;border:1px solid #756588;bord
 input[type=file]{max-width:100%;font:inherit;font-size:.86rem}
 textarea{resize:vertical;min-height:82px}
 label{display:block;font-weight:700;margin-bottom:5px}
-.checklist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.checklist button{display:block;width:100%;text-align:left;font-size:.8rem;padding:5px 6px;border-color:transparent}
+.checklist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.checklist li{min-width:0}
+.checklist button{display:block;width:100%;overflow-wrap:anywhere;text-align:left;font-size:.8rem;padding:5px 6px;border-color:transparent}
 .checklist button:disabled{color:#4d425a;cursor:default;background:#f4eaf2}
 .checklist .done{background:#d8f8e8}
 .checklist .current{background:var(--lavender);border-color:var(--purple);font-weight:700}
-.checklist .value{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;color:var(--muted)}
+.checklist .value{display:block;overflow-wrap:anywhere;white-space:normal;font-size:.72rem;color:var(--muted)}
 .checklist .check-number{font-weight:800}
 .checklist .short-name{display:none}
 #step-title{scroll-margin-top:22px}
@@ -88,6 +89,13 @@ footer{padding:4px 0 20px;color:var(--muted);font-size:.86rem}
   #reference{margin-top:12px}
   section+section{margin-top:10px}
 }
+.generator-links{margin-top:8px}
+.generator-links a{display:inline-flex;align-items:center;min-height:44px;padding:7px 12px;border-radius:9px;color:white;font-weight:750;text-decoration:none}
+.generator-links a:hover{text-decoration:underline}
+.generator-links a:focus-visible{outline:3px solid #8330df;outline-offset:2px}
+.generator-links .canva{background:linear-gradient(110deg,#007881,#5940c5)}
+.generator-links .chatgpt{background:#202020}
+.generator-links .gemini{background:linear-gradient(110deg,#214dc5,#653bb1)}
 </style>
 </head>
 <body>
@@ -996,6 +1004,18 @@ function promptBlock(parent,prompt) {
   const status = el('p','','status');
   status.setAttribute('role','status');
   actions(parent,button('Copiar prompt',() => copyText(prompt,status,pre),'primary'));
+  const generators = [
+    ['Canva', 'https://www.canva.com/', 'canva'],
+    ['ChatGPT', 'https://chatgpt.com/', 'chatgpt'],
+    ['Gemini', 'https://gemini.google.com/', 'gemini']
+  ].map(([label, url, theme]) => {
+    const link = el('a', label, theme);
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  });
+  actions(parent, ...generators).classList.add('generator-links');
   parent.append(status);
 }
 function addRecord(prompt) {
